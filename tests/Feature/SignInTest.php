@@ -158,6 +158,24 @@ class SignInTest extends TestCase
         $this->assertSame('RAHIM UDDIN', User::first()->name);
     }
 
+    public function test_users_are_signed_in_to_the_configured_guard()
+    {
+        config([
+            'auth.guards.admin' => ['driver' => 'session', 'provider' => 'users'],
+            'dauth.guard' => 'admin',
+        ]);
+        $this->fakeAccounts();
+        $state = $this->startSignIn();
+
+        $this->get('/auth/dauth/callback?code=c&state='.$state);
+
+        $this->assertAuthenticatedAs(User::firstOrFail(), 'admin');
+        $this->assertGuest('web');
+
+        $this->post('/auth/dauth/logout')->assertRedirect('/');
+        $this->assertGuest('admin');
+    }
+
     public function test_logout_signs_out_of_this_app()
     {
         $user = User::create(['name' => 'A', 'email' => 'a@example.com', 'password' => 'x']);

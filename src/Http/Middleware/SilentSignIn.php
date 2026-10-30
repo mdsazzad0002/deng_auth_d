@@ -50,7 +50,7 @@ class SilentSignIn
         return config('dauth.silent_sign_in', true)
             && $request->isMethod('GET')
             && $request->hasSession()
-            && Auth::guest()
+            && Auth::guard(config('dauth.guard'))->guest()
             && ! $request->session()->get(self::TRIED)
             && $this->isPageNavigation($request)
             && ! $request->query('dauth_silent') // set after a failed attempt without cookies, see DAuthController

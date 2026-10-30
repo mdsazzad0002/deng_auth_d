@@ -70,6 +70,9 @@ return [
 
     'user_model' => env('DAUTH_USER_MODEL', 'App\\Models\\User'),
 
+    // The auth guard users are signed in to (and out of). Null means the app's default guard.
+    'guard' => env('DAUTH_GUARD'),
+
     'id_column' => 'dauth_id',
 
     'link_by_email' => true,

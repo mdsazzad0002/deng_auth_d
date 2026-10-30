@@ -39,7 +39,9 @@ class DAuthServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/dauth.php' => config_path('dauth.php')], 'dauth-config');
-            $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'dauth-migrations');
+            // publishesMigrations() (Laravel 11+) renames the file with today's timestamp.
+            $publish = method_exists($this, 'publishesMigrations') ? 'publishesMigrations' : 'publishes';
+            $this->{$publish}([__DIR__.'/../database/migrations' => database_path('migrations')], 'dauth-migrations');
         }
 
         if (config('dauth.share_inertia') && class_exists(\Inertia\Inertia::class)) {

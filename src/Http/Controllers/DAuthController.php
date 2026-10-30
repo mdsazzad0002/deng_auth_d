@@ -73,7 +73,7 @@ class DAuthController extends Controller
                 ->with('error', 'An account with this email already exists here. Verify your email on '.config('dauth.name').' and try again.');
         }
 
-        Auth::login($user, (bool) config('dauth.remember', true));
+        Auth::guard(config('dauth.guard'))->login($user, (bool) config('dauth.remember', true));
         $request->session()->regenerate();
 
         event(new DAuthenticated($user, $remote));
@@ -87,7 +87,7 @@ class DAuthController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
-        Auth::guard()->logout();
+        Auth::guard(config('dauth.guard'))->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

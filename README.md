@@ -8,7 +8,7 @@ One package for every app, so they all sign in the same way and show the same li
 - **Vue:** `<DAppSwitcher>` (grid button + slide-over of every D app), `<DSignInButton>`, and `useDAuth()`. They use their own scoped CSS, so no UI kit or Tailwind setup is needed.
 - **Shared list:** the services live in this package's `config/dauth.php`. Update the package and every app shows the new list.
 
-Requires PHP 8.2+, Laravel 11 or 12, Vue 3.4+ and `@inertiajs/vue3` 1 or 2.
+Requires PHP 8.2+, Laravel 10, 11 or 12, Vue 3.4+ and `@inertiajs/vue3` 1 or 2.
 
 ## 1. Register the app on Accounts
 
@@ -155,6 +155,8 @@ The tile for the app you're on is highlighted automatically.
 By default, the user is looked up by `dauth_id`. If none is found and Accounts says the email is verified, an existing local user with that email is linked (`link_by_email`). Otherwise a new user is created with `name`, `email`, `email_verified_at`, `avatar` (when those columns exist) and a random password.
 
 If a different local user already has the email and it can't be linked, sign-in stops with an error message instead of creating a duplicate.
+
+Users are signed in to the app's default guard. To use another one (for example an `admin` guard with its own model), set `DAUTH_GUARD=admin` and point `DAUTH_USER_MODEL` at that guard's model.
 
 To map users your own way:
 
