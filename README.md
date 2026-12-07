@@ -128,7 +128,7 @@ const { logoutUrl } = useDAuth();
 </template>
 ```
 
-The Laravel side shares a `dauth` prop with every Inertia page. It holds `name`, `url`, `accountUrl`, `loginUrl`, `logoutUrl` and `services`, and the components read it automatically. You can also pass a list yourself: `<DAppSwitcher :services="[...]" />`.
+The Laravel side shares a `dauth` prop with every Inertia page. It holds `name`, `url`, `accountUrl`, `loginUrl`, `switchUrl`, `addAccountUrl`, `logoutUrl` and `services`, and the components read it automatically. Link to `switchUrl` (a normal `<a>`, not an Inertia link) to let a signed-in user choose another account; they come back to the page they were on. You can also pass a list yourself: `<DAppSwitcher :services="[...]" />`.
 
 Dark mode follows a `dark` class on `<html>`, like Tailwind's class strategy. Links open in the same tab.
 

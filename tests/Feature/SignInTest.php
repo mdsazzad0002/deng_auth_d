@@ -133,6 +133,36 @@ class SignInTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_switching_account_opens_the_chooser_and_comes_back_to_the_same_page()
+    {
+        $this->actingAs(User::forceCreate(['name' => 'Karim', 'email' => 'karim@example.com', 'password' => 'x']));
+        $this->fakeAccounts();
+
+        parse_str(parse_url($this->from(url('/videos/7'))->get('/auth/dauth/redirect?switch=1')->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertSame('select_account', $query['prompt']);
+
+        $this->get('/auth/dauth/callback?code=the-code&state='.$query['state'])->assertRedirect(url('/videos/7'));
+        $this->assertAuthenticatedAs(User::where('dauth_id', '42')->firstOrFail());
+    }
+
+    public function test_closing_the_account_chooser_keeps_the_user_signed_in()
+    {
+        $this->actingAs($user = User::forceCreate(['name' => 'Karim', 'email' => 'karim@example.com', 'password' => 'x']));
+
+        parse_str(parse_url($this->from(url('/videos/7'))->get('/auth/dauth/redirect?switch=1')->headers->get('Location'), PHP_URL_QUERY), $query);
+
+        $this->get('/auth/dauth/callback?error=access_denied&state='.$query['state'])
+            ->assertRedirect(url('/videos/7'))
+            ->assertSessionMissing('error');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_switching_account_never_returns_to_another_site()
+    {
+        $this->from('https://evil.example/page')->get('/auth/dauth/redirect?switch=1')->assertSessionMissing('url.intended');
+        $this->from(url('/').'.evil.example/page')->get('/auth/dauth/redirect?switch=1')->assertSessionMissing('url.intended');
+    }
+
     public function test_a_failing_accounts_server_does_not_sign_anyone_in()
     {
         Http::fake(['accounts.test/*' => Http::response(['error' => 'invalid_grant'], 400)]);

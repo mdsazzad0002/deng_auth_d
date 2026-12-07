@@ -17,6 +17,9 @@ export interface DAuthProps {
     url: string;
     accountUrl: string;
     loginUrl: string | null;
+    /** Opens the Accounts chooser so a signed-in user can switch account. */
+    switchUrl: string | null;
+    addAccountUrl: string;
     logoutUrl: string | null;
     services: DService[];
 }

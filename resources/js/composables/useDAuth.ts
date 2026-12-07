@@ -11,6 +11,7 @@ export function useDAuth() {
         dauth,
         services: computed<DService[]>(() => dauth.value?.services ?? []),
         loginUrl: computed(() => dauth.value?.loginUrl ?? null),
+        switchUrl: computed(() => dauth.value?.switchUrl ?? null),
         logoutUrl: computed(() => dauth.value?.logoutUrl ?? null),
         accountUrl: computed(() => dauth.value?.accountUrl ?? null),
         providerName: computed(() => dauth.value?.name ?? 'Dengrweb Accounts'),

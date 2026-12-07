@@ -95,6 +95,8 @@ class DAuth
             'url' => config('dauth.url'),
             'accountUrl' => config('dauth.url').'/settings/profile',
             'loginUrl' => $routes ? route('dauth.redirect') : null,
+            'switchUrl' => $routes ? route('dauth.redirect', ['switch' => 1]) : null,
+            'addAccountUrl' => config('dauth.url').'/accounts/add',
             'logoutUrl' => $routes ? route('dauth.logout') : null,
             'services' => array_values(config('dauth.services', [])),
         ];

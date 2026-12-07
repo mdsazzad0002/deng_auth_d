@@ -19,17 +19,30 @@ class DAuthController extends Controller
     /**
      * Send the user to the Accounts server to sign in.
      * With ?silent=1 (from SilentSignIn) Accounts answers without showing a page.
+     * With ?switch=1 Accounts shows its account chooser, so a signed-in user can switch account.
      */
     public function redirect(Request $request, DAuthClient $client): RedirectResponse
     {
         $pkce = DAuthClient::pkce();
         $silent = $request->boolean('silent');
+        $switch = ! $silent && $request->boolean('switch');
 
         $request->session()->put('dauth.state', $state = Str::random(40));
         $request->session()->put('dauth.verifier', $pkce['verifier']);
         $request->session()->put('dauth.silent', $silent);
+        $request->session()->put('dauth.switch', $switch);
 
-        return redirect()->away($client->authorizeUrl($state, $pkce['challenge'], $silent ? 'none' : null));
+        // Switching lands back on the page it started from, with the new account.
+        if ($switch && ! $request->session()->has('url.intended')) {
+            $previous = url()->previous();
+            if ($previous !== $request->fullUrl() && str_starts_with($previous.'/', url('/').'/')) {
+                redirect()->setIntendedUrl($previous);
+            }
+        }
+
+        $prompt = $silent ? 'none' : ($switch ? 'select_account' : null);
+
+        return redirect()->away($client->authorizeUrl($state, $pkce['challenge'], $prompt));
     }
 
     /**
@@ -40,6 +53,7 @@ class DAuthController extends Controller
         $state = $request->session()->pull('dauth.state');
         $verifier = $request->session()->pull('dauth.verifier');
         $silent = (bool) $request->session()->pull('dauth.silent', false);
+        $switch = (bool) $request->session()->pull('dauth.switch', false);
 
         if (! is_string($state) || ! hash_equals($state, (string) $request->query('state'))) {
             // No session came back (cookies blocked) from what was almost certainly a silent attempt:
@@ -55,6 +69,11 @@ class DAuthController extends Controller
             // Not signed in to Accounts (login_required) or the app needs consent: carry on as a guest.
             if ($silent) {
                 return redirect()->intended(config('dauth.logout_redirect', '/'));
+            }
+
+            // Closed the account chooser: stay signed in as before, on the same page.
+            if ($switch && Auth::guard(config('dauth.guard'))->check()) {
+                return redirect()->intended(config('dauth.home', '/dashboard'));
             }
 
             return redirect(config('dauth.logout_redirect', '/'))->with('error', 'Sign-in was cancelled.');
