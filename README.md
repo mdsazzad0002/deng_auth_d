@@ -5,10 +5,56 @@
 One package for every app, so they all sign in the same way and show the same list of services.
 
 - **Laravel:** ready-made sign-in routes (OAuth 2.0 authorization code + PKCE), local user creation and linking, logout, and a `DAuthenticated` event.
-- **Vue:** `<DAppSwitcher>` (grid button + slide-over of every D app), `<DSignInButton>`, and `useDAuth()`. They use their own scoped CSS, so no UI kit or Tailwind setup is needed.
+- **Vue:** `useDAuth()`, which reads the shared `dauth` prop. The `<DAppSwitcher>` and `<DSignInButton>` components are still here for apps that use them, but new apps take that UI from `dengrweb/ui` instead — see *Who owns what* below.
 - **Shared list:** the services live in this package's `config/dauth.php`. Update the package and every app shows the new list.
 
-Requires PHP 8.2+, Laravel 10, 11 or 12, Vue 3.4+ and `@inertiajs/vue3` 1 or 2.
+Requires PHP 8.2+, Laravel 10 to 13, Vue 3.4+ and `@inertiajs/vue3` 1 or later.
+
+## Who owns what, next to `dengrweb/ui`
+
+The two packages are installed together in most apps, so each thing lives in **one** of them only:
+
+| | `dengrweb/dauth` (this package) | `dengrweb/ui` |
+| --- | --- | --- |
+| Signing in: routes, OAuth, users, sessions | all of it | — |
+| The `dauth` Inertia prop and `useDAuth()` | all of it | — |
+| The switcher and sign-in **button** | `<DAppSwitcher>`, `<DSignInButton>` — **superseded** | `<dengr-apps>`, `<dengr-services>`, `<dengr-signin>` |
+| The **services list** | the `config/dauth.php` copy — **superseded** | the `services` array in `dengr-ui.js`, or a JSON URL given as `src` |
+
+The two rows marked superseded are the same thing as in `dengrweb/ui`, which is why they drifted apart: Ads was
+added to the list in `dengrweb/ui` and is still missing from `config/dauth.php` here. Don't add a service, a tile
+or a style to both — put it in `dengrweb/ui`.
+
+No app renders `<DAppSwitcher>` or `<DSignInButton>` any more: Search, Accounts, Webmaster, Ads, LazyTime and
+About all take that UI from `dengrweb/ui`. The components stay here only so an older checkout still builds, and
+they take no new features; the next release may drop them. To move an app over, see *Replacing `<DAppSwitcher>`*
+below.
+
+### Replacing `<DAppSwitcher>`
+
+```bash
+npm install github:mdsazzad0002/deng_ui_d#v0.1.0
+```
+
+npm turns `github:` into `ssh://git@github.com/...`, and the repository is private, so this only works where
+the **user running npm** has a GitHub key — on a shared server each site runs as its own user, and most have
+none (`git@github.com: Permission denied (publickey)`). It also means `npm ci` on deploy fails even though a
+developer's install succeeded. Where that is the case, vendor the package into the app instead, as
+`ads.dengrweb.com` does — copy it to `packages/dengr-ui` and depend on the folder:
+
+```json
+"@dengrweb/ui": "file:packages/dengr-ui"
+```
+
+```diff
+- import { DAppSwitcher } from '@dauth';
+-   <DAppSwitcher />
++   <dengr-apps />
+```
+
+Import `@dengrweb/ui` once in `resources/js/app.ts`, and tell the Vue compiler the tags are not components
+(`vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('dengr-') } } })`). Keep the
+`@dauth` alias while anything still imports `useDAuth()`. `::part(trigger)` styles the button to match a header.
 
 ## 1. Register the app on Accounts
 
@@ -128,7 +174,7 @@ const { logoutUrl } = useDAuth();
 </template>
 ```
 
-The Laravel side shares a `dauth` prop with every Inertia page. It holds `name`, `url`, `accountUrl`, `loginUrl`, `switchUrl`, `addAccountUrl`, `logoutUrl` and `services`, and the components read it automatically. Link to `switchUrl` (a normal `<a>`, not an Inertia link) to let a signed-in user choose another account; they come back to the page they were on. You can also pass a list yourself: `<DAppSwitcher :services="[...]" />`.
+The Laravel side shares a `dauth` prop with every Inertia page. It holds `name`, `url`, `accountUrl`, `loginUrl`, `switchUrl`, `addAccountUrl`, `logoutUrl` and `services`, and the components read it automatically. Link to `switchUrl` (a normal `<a>`, not an Inertia link) to let a signed-in user choose another account; they come back to the page they were on, or to `dauth.switch_home` if you set it (useful when pages belong to one account). You can also pass a list yourself: `<DAppSwitcher :services="[...]" />`.
 
 Dark mode follows a `dark` class on `<html>`, like Tailwind's class strategy. Links open in the same tab.
 
